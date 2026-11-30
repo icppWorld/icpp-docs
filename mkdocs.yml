@@ -1,0 +1,52 @@
+site_name: icpp-pro
+site_url: https://icpp-pro.onicai.com/
+site_description: A development platform for C++ smart contracts of the Internet Computer
+site_author: icpp
+
+theme:
+  name: readthedocs
+  custom_dir: custom_theme/
+  highlightjs: true 
+  hljs_languages:
+    - yaml
+    - c++
+  prev_next_buttons_location: false
+  logo: img/icpp-logo.dracula-cyan.32x32.png
+  analytics:
+    gtag: G-SL4BLLVS4E
+
+extra_css:
+    - style.css
+
+nav:
+  - icpp-pro 7.2.0: index.md
+  - Installation: installation.md
+  - Getting Started: getting-started.md
+  - Migrating to 6.0.0: migrating-to-6.0.0.md
+  - Migrating from dfx: migrating-from-dfx.md
+  - File & Data Persistence: persistence.md
+  - API Reference: api-reference.md
+  - Candid Compliance: candid-compliance.md
+  - Release Notes: release-notes.md
+  - Support: support.md
+
+# attr_list: enables scaling of images
+#            https://github.com/mkdocs/mkdocs/issues/1678#issuecomment-455500757
+markdown_extensions:
+  - attr_list
+  # admonition: renders `!!! note / warning / danger` callouts.
+  #             Ships with Python-Markdown, so no extra dependency.
+  - admonition
+
+# include-markdown: enables to include content of external files
+#                   -> https://github.com/mondeja/mkdocs-include-markdown-plugin#include-markdown
+#                   -> https://github.com/mondeja/mkdocs-include-markdown-plugin#include
+#                   options here are defaults, can be set per inclusion
+plugins:
+  - search
+  - include-markdown:
+      comments: false
+
+# The download statistics chart on the home page
+extra_javascript:
+  - "javascript/download_stats.js"

@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://github.com/dfinity/icp-cli/raw/refs/tags/v1.2.0/docs/schemas/icp-yaml-schema.json
+#
+# icp-cli project configuration for the icpp-pro.onicai.com site.
+# This replaces the legacy `dfx.json`, because dfx is deprecated.
+#
+# The site is a plain static site: `mkdocs build` writes it to `site/`, the
+# Makefile copies the custom-domain files (`.well-known/ic-domains` and
+# `.ic-assets.json`) into it, and the asset-canister recipe uploads that
+# directory. There is no build step here, because `make icp-deploy` has
+# already produced `site/` by the time icp runs.
+
+canisters:
+  - name: canister_icppWorld
+    recipe:
+      # Downloads the official IC asset canister & syncs `dir` into it.
+      # The `.ic-assets.json` at the root of `dir` is what keeps the
+      # `.well-known/` directory from being ignored - without it the custom
+      # domain stops resolving.
+      type: "@dfinity/asset-canister@v2.2.1"
+      configuration:
+        dir: site
+
+networks:
+  # Only used to smoke test the site before deploying to the IC. It is
+  # project-local & takes an ephemeral port, so it never collides with the
+  # local network of another project.
+  - name: local
+    mode: managed
+    gateway:
+      port: 0
+
+environments:
+  - name: local
+    network: local
+
+  # The live site. Its canister id is NOT created by icp - it already exists,
+  # and is recorded in the icp ID store with:
+  #
+  #   icp canister link canister_icppWorld ja23a-jiaaa-aaaag-abf3q-cai -e ic
+  #
+  # (this replaces the old canister_ids.json)
+  - name: ic
+    network: ic
