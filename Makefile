@@ -28,8 +28,11 @@ mkdocs-serve:
 	mkdocs serve --dev-addr localhost:8100
 
 .PHONY: mkdocs-build
+# --strict: a warning fails the build. An include whose `// docs start:` marker
+# is gone in icpp-pro or icpp-demos is only a warning otherwise, and the page
+# would silently lose its snippet.
 mkdocs-build:
-	mkdocs build --no-directory-urls
+	mkdocs build --strict --no-directory-urls
 
 # Builds the site & copies in the files that keep the custom domain working.
 # `.ic-assets.json` is what stops the asset canister sync from ignoring the
