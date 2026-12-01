@@ -2447,6 +2447,8 @@ c_compile_flags = ["-g"]       # and with these, natively only
 
 It is off by default, because a flag for the wasm build does not always work natively. If you repeat the flags of a `[[build-library]]` section in its `[[build-library-native]]` section, you can set `inherit_compile_flags = true` and drop the copies.
 
+A flag that only the wasm build takes, such as `-msimd128`, goes in `wasm_flags` of the `[build-wasm]` section instead: every wasm compile gets it, those of the libraries included, and no native one.
+
 ### Reusing the icpp-candid library
 
 By default, every build compiles the icpp-candid library, about 100 C++ files, into the canister's folder (unless `--to-compile mine-no-lib` reuses the libraries). When you build many canisters, or the same canister over and over, as a CI pipeline does, you can instead keep the compiled library in a folder of your choice: the first build saves it there, and every later build with the same compile commands copies it from there instead of compiling it:
@@ -2591,10 +2593,15 @@ fix_globals_limit = true
 # 16384, 32768 or 65536. Leave it out for the default, 16384. It is fixed once
 # a file exists: see "The chunk size of the file system" in File & Data Persistence
 stable_fs_chunk_size = 65536
+# Flags for every wasm compile, C and C++: the canister, each [[build-library]]
+# and the icpp-candid library. Never for a native build, so a wasm-only flag,
+# such as -msimd128 for wasm SIMD, is set once, here
+wasm_flags = ["-msimd128"]
 # hook: your own post-link step, run AFTER the built-in globals-limit fix
 post_wasm_function = "scripts.optimize_wasm.main"
 # Seldomly used - if non-empty, these replace the internal default compile & link
-# flags; the flags a canister needs are always applied
+# flags; the flags a canister needs are always applied. In a [[build-library]]
+# section, the compile ones apply to that library only
 cpp_compile_flags_defaults = []
 # cpp_link_flags_defaults, if non-empty, replaces the optional default link
 # flags (WASM_LDFLAGS); the flags a canister needs are always applied, see
