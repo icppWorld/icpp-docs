@@ -19,7 +19,7 @@ extra_css:
     - style.css
 
 nav:
-  - icpp-pro 7.2.0: index.md
+  - icpp-pro 7.3.0: index.md
   - Installation: installation.md
   - Getting Started: getting-started.md
   - Migrating to 6.0.0: migrating-to-6.0.0.md
