@@ -2601,8 +2601,9 @@ wasm_flags = ["-msimd128"]
 post_wasm_function = "scripts.optimize_wasm.main"
 # Seldomly used - if non-empty, these replace the internal default compile & link
 # flags; the flags a canister needs are always applied. Here they also apply to
-# the icpp-candid library, unless a [[build-library]] section named __ic_candid__
-# sets its own; in a [[build-library]] section, to that library only
+# the icpp-candid library, unless your icpp.toml has its own [[build-library]]
+# section named __ic_candid__, which then gets only the defaults it sets. In a
+# [[build-library]] section, they apply to that library only
 cpp_compile_flags_defaults = []
 # cpp_link_flags_defaults, if non-empty, replaces the optional default link
 # flags (WASM_LDFLAGS); the flags a canister needs are always applied, see
