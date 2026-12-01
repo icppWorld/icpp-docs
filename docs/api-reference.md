@@ -2447,7 +2447,7 @@ c_compile_flags = ["-g"]       # and with these, natively only
 
 It is off by default, because a flag for the wasm build does not always work natively. If you repeat the flags of a `[[build-library]]` section in its `[[build-library-native]]` section, you can set `inherit_compile_flags = true` and drop the copies.
 
-A flag that only the wasm build takes, such as `-msimd128`, goes in `wasm_flags` of the `[build-wasm]` section instead: every wasm compile gets it, those of the libraries included, and no native one.
+A flag that only the wasm build takes, such as `-msimd128`, goes in `wasm_flags` of the `[build-wasm]` section instead: every wasm compile gets it, those of the libraries included, and no native one. In any other section it stops the build with an ERROR. After you change it, build once without `--to-compile mine-no-lib`, which links the libraries as they were built.
 
 ### Reusing the icpp-candid library
 
@@ -2600,8 +2600,8 @@ wasm_flags = ["-msimd128"]
 # hook: your own post-link step, run AFTER the built-in globals-limit fix
 post_wasm_function = "scripts.optimize_wasm.main"
 # Seldomly used - if non-empty, these replace the internal default compile & link
-# flags; the flags a canister needs are always applied. In a [[build-library]]
-# section, the compile ones apply to that library only
+# flags; the flags a canister needs are always applied. Here they also apply to
+# the icpp-candid library; in a [[build-library]] section, to that library only
 cpp_compile_flags_defaults = []
 # cpp_link_flags_defaults, if non-empty, replaces the optional default link
 # flags (WASM_LDFLAGS); the flags a canister needs are always applied, see
