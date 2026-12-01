@@ -2447,6 +2447,8 @@ c_compile_flags = ["-g"]       # and with these, natively only
 
 It is off by default, because a flag for the wasm build does not always work natively. If you repeat the flags of a `[[build-library]]` section in its `[[build-library-native]]` section, you can set `inherit_compile_flags = true` and drop the copies.
 
+A flag that only the wasm build takes, such as `-msimd128`, goes in `wasm_flags` of the `[build-wasm]` section instead: every wasm compile gets it, those of the libraries included, and no native one. In `[build-native]`, in a library section or outside any section, it stops the build with an ERROR. After you change it, build once without `--to-compile mine-no-lib`, which links the libraries as they were built.
+
 ### Reusing the icpp-candid library
 
 By default, every build compiles the icpp-candid library, about 100 C++ files, into the canister's folder (unless `--to-compile mine-no-lib` reuses the libraries). When you build many canisters, or the same canister over and over, as a CI pipeline does, you can instead keep the compiled library in a folder of your choice: the first build saves it there, and every later build with the same compile commands copies it from there instead of compiling it:
@@ -2459,7 +2461,7 @@ icpp build-wasm      # reuses it (in this or any other canister with the same fl
 
 The option and the variable apply to `icpp build-wasm`, `build-native`, `build-library` and `build-library-native`. With `--to-compile mine-no-lib` they apply only when the libraries must be built again; otherwise no library is built.
 
-- **A library is reused for the same compile commands**, the same list of source files, the same target (wasm or native), the same host (OS and architecture), the same compiler versions and the same icpp-pro and icpp-candid versions. The commands hold the paths of the installed packages (and for wasm, of the compiler), the default flags or your override of them (`cpp_compile_flags_defaults`, `c_compile_flags_defaults`), and your canister's `cpp_compile_flags` / `c_compile_flags`. Your include folders (`cpp_include_dirs`, `c_include_dirs`) are not used for the library. A `[[build-library]]` or `[[build-library-native]]` section named `__ic_candid__` in your `icpp.toml` changes how the library is built, and its include folders are then used: what ends up in the commands is matched, but the content of its files, also the headers in its include folders, is not checked. Canisters with other flags get their own saved copy, and so does a native build after a compiler upgrade.
+- **A library is reused for the same compile commands**, the same list of source files, the same target (wasm or native), the same host (OS and architecture), the same compiler versions and the same icpp-pro and icpp-candid versions. The commands hold the paths of the installed packages (and for wasm, of the compiler), the default flags or your override of them (`cpp_compile_flags_defaults`, `c_compile_flags_defaults`), your canister's `cpp_compile_flags` / `c_compile_flags`, and `wasm_flags`. Your include folders (`cpp_include_dirs`, `c_include_dirs`) are not used for the library. A `[[build-library]]` or `[[build-library-native]]` section named `__ic_candid__` in your `icpp.toml` changes how the library is built, and its include folders are then used: what ends up in the commands is matched, but the content of its files, also the headers in its include folders, is not checked. Canisters with other flags get their own saved copy, and so does a native build after a compiler upgrade.
 - **Nothing checks the sources.** The library is built from icpp-pro's `ic/` sources and icpp-candid's sources. Use the folder only while those don't change, e.g. one folder per CI run, or a CI cache keyed on them. If you change icpp-pro or icpp-candid in a checkout, use a new folder.
 - **Headers your compile flags pass to the library** (`-I`, `-isystem`, `-include`) are not checked either. Use the folder only while they don't change, and only when they are the same in every canister that shares it: a relative path in a flag is the same text in every canister, so they share one saved copy, but it is resolved from each canister's own `build-library/__ic_candid__` (or `build-library-native/__ic_candid__`) folder.
 - **The folder must be private to you,** because the library in it is linked into your canister. icpp-pro creates the folder, any missing parent folders, and its `wasm32-wasi` / `native` subfolders `0700`, and sets the folder and the subfolder a build uses to `0700` whenever it uses or saves a copy there. Each saved copy is a folder `0700` with files `0600`. It refuses to use a saved copy that is, or has a file that is, a symlink, another user's or writable by its group or by others. It refuses to use or save into the folder when the folder or a subfolder is a symlink or belongs to another user, or when any folder above it, up to `/` and also where a symlink leads, belongs to another user than you or root, or is writable by its group or by others and not sticky (`/tmp` is sticky, so a folder of your own in `/tmp` is fine). It then builds the library as usual. On macOS it also refuses all of these when an ACL lets another user than you or root write to them, or, for the folder, its subfolders and saved copies, to what is made in them, and when they are on a volume that ignores ownership. So use a folder of your own, not a fixed path in `/tmp` that another user may have created first.
@@ -2591,10 +2593,17 @@ fix_globals_limit = true
 # 16384, 32768 or 65536. Leave it out for the default, 16384. It is fixed once
 # a file exists: see "The chunk size of the file system" in File & Data Persistence
 stable_fs_chunk_size = 65536
+# Flags for every wasm compile, C and C++: the canister, each [[build-library]]
+# and the icpp-candid library. Never for a native build, so a wasm-only flag,
+# such as -msimd128 for wasm SIMD, is set once, here
+wasm_flags = ["-msimd128"]
 # hook: your own post-link step, run AFTER the built-in globals-limit fix
 post_wasm_function = "scripts.optimize_wasm.main"
 # Seldomly used - if non-empty, these replace the internal default compile & link
-# flags; the flags a canister needs are always applied
+# flags; the flags a canister needs are always applied. Here they also apply to
+# the icpp-candid library, unless your icpp.toml has its own [[build-library]]
+# section named __ic_candid__, which then gets only the defaults it sets. In a
+# [[build-library]] section, they apply to that library only
 cpp_compile_flags_defaults = []
 # cpp_link_flags_defaults, if non-empty, replaces the optional default link
 # flags (WASM_LDFLAGS); the flags a canister needs are always applied, see
@@ -2633,7 +2642,7 @@ c_compile_flags_defaults = []
 [[build-library]]
 # Name of the static library: ASCII letters, digits, `_`, `.` and `-`, and it starts with a letter, digit or `_`
 lib_name = "libhello"
-# Meaning of all fields below are same as described in [build-wasm]
+# Meaning of all fields below are same as described in [build-wasm]; wasm_flags is read only there
 cpp_paths = ["libhello/*.cpp"]
 cpp_include_dirs = []
 cpp_compile_flags = []
@@ -2644,7 +2653,7 @@ c_compile_flags = []
 [[build-library]]
 # Name of the static library: ASCII letters, digits, `_`, `.` and `-`, and it starts with a letter, digit or `_`
 lib_name = "libworld"
-# Meaning of all fields below are same as described in [build-wasm]
+# Meaning of all fields below are same as described in [build-wasm]; wasm_flags is read only there
 cpp_paths = ["libworld/*.cpp"]
 cpp_include_dirs = []
 cpp_compile_flags = []
