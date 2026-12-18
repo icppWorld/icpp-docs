@@ -2395,6 +2395,8 @@ the source files, and what compile & link flags to use.
 
 You can select a different configuration toml file using the `--config` option
 
+The build commands skip every file whose name starts with `._`, in the paths of your `icpp.toml` and in icpp-pro's own sources. macOS writes such an AppleDouble file next to each file on a volume without extended attributes, such as exFAT: it holds metadata, and compiling it fails.
+
 icpp-pro has the following build commands:
 
 **1. icpp build-wasm** 
@@ -2418,6 +2420,7 @@ icpp-pro has the following build commands:
 
 - builds a native debug executable, for interactive debugging in VS Code
 - reads the `[build-native]` section of the `icpp.toml`
+- compiles with `-O2 -g` by default: optimized, so tests run many times faster, and with debug info. `NDEBUG` is not defined, so `assert` keeps working. To debug without optimization, as icpp-pro 7.3.0 and before did, add `"-O0"` to `cpp_compile_flags` and `c_compile_flags` of the `[build-native]` section, and of a `[[build-library-native]]` section for a library: your flags come after the defaults, so the last `-O` wins
 - run `icpp build-native --help` for options
 - use `icpp build-native --config TOML_FILE_NAME` to use a different file for icpp.toml
 - use `icpp build-native --to-compile mine-no-lib` to skip building the libraries: it links the libraries already in `build-library-native/`. It still builds them all when one is missing, or when this icpp-pro version did not build one of them. A `build-library-native/` folder, or a library folder in it, that is a symlink stops the build with an ERROR: remove the link
@@ -2620,6 +2623,7 @@ cpp_paths = ["native/main.cpp"]
 cpp_include_dirs = []
 # A list of additional C++ compile flags.
 # - the native debug build has it's own unique flags, and is NOT using the ones listed in the [build-wasm] section
+# - they come after the defaults (-O2 -g), so eg. "-O0" turns the optimization off
 cpp_compile_flags = []
 # A list of additional link flags.
 # - the native debug build has it's own unique flags, and is NOT using the ones listed in the [build-wasm] section
@@ -2632,6 +2636,7 @@ c_paths = []
 c_include_dirs = []
 # A list of additional C compile flags.
 # - the native debug build has it's own unique flags, and is NOT using the ones listed in the [build-wasm] section
+# - they come after the defaults (-O2 -g), so eg. "-O0" turns the optimization off
 c_compile_flags = []
 # Seldomly used - if non-empty, these replace the internal default compile & link
 # flags; the flags a canister needs are always applied
