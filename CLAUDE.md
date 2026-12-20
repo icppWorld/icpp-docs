@@ -39,6 +39,35 @@ siblings, at compatible commits — and a moved or renamed marker breaks
 - Breaking changes (rare; see the feature guide's compatibility rule) get a
   `docs/migrating-to-X.Y.Z.md`.
 
+## Releasing the docs
+
+After each icpp-pro release, in a pull request into `main` (branch `release/X.Y.Z`):
+
+1. `mkdocs.yml` nav: `- icpp-pro X.Y.Z: index.md` (the only version label;
+   `docs/index.md` has none).
+2. `docs/release-notes.md`: the release's row in the Changelog table.
+3. A breaking change also gets `docs/migrating-to-X.Y.Z.md`.
+
+After it has merged, from an up-to-date `main`: `make icp-deploy`, then
+`make site-verify`.
+
+## What runs where
+
+`docs-build.yml` runs the strict build (`make mkdocs-build`, about a minute) on
+every pull request and push to `main`; it is not a required check. It checks out
+icpp-pro, icpp-candid and icpp-demos at the branch of the same name as the
+pull request's when they have one, else main, so a change that spans repos is
+tested as a whole. icpp-pro's `siblings-verify` runs the same build on its own
+pushes. The build is light enough to run on the laptop; nothing else here is
+heavy. The deploy to the IC is manual, from the laptop (`make icp-deploy`).
+
+## Contributing
+
+The review process is icpp-pro's: see the Contributing section of
+`../icpp-pro/README.md` (`/code-review` and `/security-review` until clean
+before each push; CodeRabbit on GitHub never blocks). A change that spans repos
+uses the same branch name in each.
+
 ## Common Commands
 
 | Command                 | Purpose                                             |
@@ -47,6 +76,7 @@ siblings, at compatible commits — and a moved or renamed marker breaks
 | `make mkdocs-serve`     | Live preview at http://127.0.0.1:8100/              |
 | `make site-build`       | Build + copy `.well-known` / `.ic-assets.json`      |
 | `make icp-deploy`       | Deploy the site canister to the IC (mainnet)        |
+| `make site-verify`      | Check the deployed site and its custom domain       |
 | `make icp-deploy-local` | Deploy to a local network for a smoke test          |
 
 Python deps: `pip install -r requirements.txt` (mkdocs +
