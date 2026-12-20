@@ -1,0 +1,96 @@
+name: docs-build
+
+# The strict site build (`make mkdocs-build`), on every pull request and every
+# push to main. The pages include files of icpp-pro, icpp-candid and icpp-demos,
+# so they are checked out beside this repo: at the branch of the same name as
+# this one when they have one, else main. A change that spans repos is tested
+# as a whole. icpp-pro's siblings-verify runs the same build on its own pushes.
+# Not a required check; it takes about a minute.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to a pull request replaces its older run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  mkdocs-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout icpp-docs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: icpp-docs
+
+      # The same-named branch of each sibling when it exists, else main. Any
+      # ls-remote error other than "not found" fails the run: falling back to
+      # main would test the wrong combination and say nothing.
+      - name: resolve the sibling refs
+        id: refs
+        env:
+          # A pull request from a fork gets main: its branch name says nothing
+          # about the siblings' branches
+          BRANCH: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && (github.head_ref || github.ref_name) || 'main' }}
+        run: |
+          set -euo pipefail
+          resolve() {
+            local status=0
+            if [ "$BRANCH" = main ]; then echo main; return; fi
+            git ls-remote --exit-code --heads "https://github.com/icppWorld/$1" "refs/heads/$BRANCH" >/dev/null || status=$?
+            case "$status" in
+              0) echo "$BRANCH" ;;
+              2) echo main ;;
+              *) echo "::error::git ls-remote of $1 failed ($status)" >&2; return 1 ;;
+            esac
+          }
+          # Assigned first, so a failed resolve stops the step (set -e does
+          # not apply inside the argument of echo)
+          pro=$(resolve icpp-pro)
+          candid=$(resolve icpp-candid)
+          demos=$(resolve icpp-demos)
+          {
+            echo "icpp-pro=$pro"
+            echo "icpp-candid=$candid"
+            echo "icpp-demos=$demos"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: checkout icpp-pro
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: icppWorld/icpp-pro
+          path: icpp-pro
+          ref: ${{ steps.refs.outputs.icpp-pro }}
+
+      - name: checkout icpp-candid
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: icppWorld/icpp-candid
+          path: icpp-pro/icpp-candid
+          ref: ${{ steps.refs.outputs.icpp-candid }}
+
+      - name: checkout icpp-demos
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: icppWorld/icpp-demos
+          path: icpp-demos
+          ref: ${{ steps.refs.outputs.icpp-demos }}
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: mkdocs-build
+        run: |
+          python -m pip install -r icpp-docs/requirements.txt
+          make -C icpp-docs mkdocs-build

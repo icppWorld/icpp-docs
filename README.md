@@ -10,9 +10,12 @@ Before editing any docs, please read the [MkDocs Getting Started guide](https://
 # Setup
 
 ```bash
-# clone this repo & the icpp-demos repo
+# clone this repo and its siblings next to each other. The pages include
+# source files of icpp-pro, icpp-candid (nested in icpp-pro) and icpp-demos
 git clone https://github.com/icppWorld/icpp-docs
 git clone https://github.com/icppWorld/icpp-demos
+git clone https://github.com/icppWorld/icpp-pro
+git clone https://github.com/icppWorld/icpp-candid icpp-pro/icpp-candid
 cd icpp-docs
 ```
 
@@ -20,7 +23,7 @@ cd icpp-docs
 
 ```bash
 # create & activate a MiniConda environment
-conda create --name icpp-docs python=3.10
+conda create --name icpp-docs python=3.11
 conda activate icpp-docs
 ```
 
@@ -31,7 +34,7 @@ pip install -r requirements.txt
 
 # Verify it works
 mkdocs --version
-> mkdocs, version 1.4.2 from ...
+> mkdocs, version 1.5.3 from ...
 ```
 
 # Edit the docs
@@ -51,12 +54,10 @@ from the repository root: `make site-build`, then `python -m http.server -d site
 
 # Deploy to IC
 
-The docs must be in sync with the `icpp` released to PyPI, as described in the [Maintainers Guide](https://github.com/icppWorld/icpp-wikis/blob/main/icpp-maintainers-guide.md).
-
-Update these items in the docs:
-
-- Version number in `mkdocs.yml --> nav section`
-- Release Notes: changelog
+The docs must be in sync with the `icpp-pro` released to PyPI. The checklist
+for a release is in `CLAUDE.md` ("Releasing the docs"): update the version
+label in `mkdocs.yml` and the release notes, in a pull request into `main`.
+After it has merged, deploy from an up-to-date `main`.
 
 
 Build the site with the command:
@@ -135,7 +136,9 @@ Note this is why the pre-icp-cli deploy target switched the global dfx identity 
 `icpp-llm` has been granted them, so `make icp-deploy` now works with the
 per-command `--identity` and no global switching.
 
-Push the changes directly to `main` branch in GitHub, with commit message `x.y.z`
+`main` is protected: every change, a release too, goes into it by pull request.
+CI (`docs-build`) runs the strict build on each one. Deploy after the merge, then
+check the deployed site with `make site-verify`.
 
 # Google Analytics
 

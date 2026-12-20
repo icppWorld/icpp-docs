@@ -62,9 +62,23 @@ icp-deploy: require-identity site-build
 	@echo  "https://icpp-pro.onicai.com/"
 	@echo  "https://ja23a-jiaaa-aaaag-abf3q-cai.icp0.io/"
 	@echo "--------------------------------------------------"
-	@echo "Verify the custom domain registration is still served, and the domain itself:"
-	@echo  "curl -sL https://ja23a-jiaaa-aaaag-abf3q-cai.icp0.io/.well-known/ic-domains"
-	@echo  "curl -sI https://icpp-pro.onicai.com/"
+	@echo "Now run: make site-verify"
+
+# Checks the deployed site: the canister serves the page and the custom-domain
+# registration file, and the custom domain answers. Fails on the first miss.
+SITE_CANISTER_URL := https://ja23a-jiaaa-aaaag-abf3q-cai.icp0.io
+SITE_URL := https://icpp-pro.onicai.com
+.PHONY: site-verify
+site-verify:
+	curl -sSfL --max-time 60 -o /dev/null $(SITE_CANISTER_URL)/
+	curl -sSfL --max-time 60 $(SITE_CANISTER_URL)/.well-known/ic-domains | tr -d '\r' | grep -qxF 'icpp-pro.onicai.com' \
+	  || { echo "ERROR: .well-known/ic-domains is not served as expected"; exit 1; }
+	curl -sSfL --max-time 60 -o /dev/null $(SITE_URL)/
+	@# the release just deployed is the one served: its label from the nav
+	label=$$(sed -n 's/^ *- \(icpp-pro [0-9][^:]*\): index.md/\1/p' mkdocs.yml | head -1); \
+	  test -n "$$label" && curl -sSfL --max-time 60 $(SITE_CANISTER_URL)/ | grep -qF "$$label" \
+	  || { echo "ERROR: the served site does not show '$$label'"; exit 1; }
+	@echo "site-verify: OK"
 
 # Smoke test the whole deploy on a project-local replica first. Its gateway
 # takes an ephemeral port, so it never collides with another project.
