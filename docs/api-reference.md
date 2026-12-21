@@ -2409,6 +2409,7 @@ icpp-pro has the following build commands:
 - use `icpp build-wasm --config TOML_FILE_NAME` to use a different file for icpp.toml
 - use `icpp build-wasm --to-compile mine-no-lib` to skip building the libraries: it links the libraries already in `build-library/`. It still builds them all when one is missing, or when this icpp-pro version did not build one of them, so that an upgrade never links the old version's code. Each library folder records the version that built it, in a full library build or a build of that one library. A `build-library/` folder, or a library folder in it, that is a symlink stops the build with an ERROR: remove the link
 - use `icpp build-wasm --candid-library-dir DIR` to reuse a saved icpp-candid library, see [reusing the icpp-candid library](#reusing-the-icpp-candid-library)
+- use `icpp build-wasm --jobs N` to compile fewer files at the same time, see [limiting parallel compiles](#limiting-parallel-compiles)
 
 **2. icpp build-library** 
 
@@ -2417,6 +2418,7 @@ icpp-pro has the following build commands:
 - run `icpp build-library --help` for options
 - use `icpp build-library --config TOML_FILE_NAME` to use a different file for icpp.toml
 - use `icpp build-library --candid-library-dir DIR` to reuse a saved icpp-candid library, see [reusing the icpp-candid library](#reusing-the-icpp-candid-library)
+- use `icpp build-library --jobs N` to compile fewer files at the same time, see [limiting parallel compiles](#limiting-parallel-compiles)
 
 **3. icpp build-native**
 
@@ -2427,6 +2429,7 @@ icpp-pro has the following build commands:
 - use `icpp build-native --config TOML_FILE_NAME` to use a different file for icpp.toml
 - use `icpp build-native --to-compile mine-no-lib` to skip building the libraries: it links the libraries already in `build-library-native/`. It still builds them all when one is missing, or when this icpp-pro version did not build one of them. A `build-library-native/` folder, or a library folder in it, that is a symlink stops the build with an ERROR: remove the link
 - use `icpp build-native --candid-library-dir DIR` to reuse a saved icpp-candid library, see [reusing the icpp-candid library](#reusing-the-icpp-candid-library)
+- use `icpp build-native --jobs N` to compile fewer files at the same time, see [limiting parallel compiles](#limiting-parallel-compiles)
 
 **4. icpp build-library-native** 
 
@@ -2435,6 +2438,7 @@ icpp-pro has the following build commands:
 - run `icpp build-library-native --help` for options
 - use `icpp build-library-native --config TOML_FILE_NAME` to use a different file for icpp.toml
 - use `icpp build-library-native --candid-library-dir DIR` to reuse a saved icpp-candid library, see [reusing the icpp-candid library](#reusing-the-icpp-candid-library)
+- use `icpp build-library-native --jobs N` to compile fewer files at the same time, see [limiting parallel compiles](#limiting-parallel-compiles)
 
 A native library is built from the files and include folders of its `[[build-library]]` section, plus those of a `[[build-library-native]]` section with the same `lib_name`. Its compile flags come only from the `[[build-library-native]]` section, unless that section sets `inherit_compile_flags = true`: then it compiles with the `cpp_compile_flags` and `c_compile_flags` of the `[[build-library]]` section first, and its own after them. A define the library needs in both builds is then written once:
 
@@ -2453,6 +2457,17 @@ c_compile_flags = ["-g"]       # and with these, natively only
 It is off by default, because a flag for the wasm build does not always work natively. If you repeat the flags of a `[[build-library]]` section in its `[[build-library-native]]` section, you can set `inherit_compile_flags = true` and drop the copies.
 
 A flag that only the wasm build takes, such as `-msimd128`, goes in `wasm_flags` of the `[build-wasm]` section instead: every wasm compile gets it, those of the libraries included, and no native one. In `[build-native]`, in a library section or outside any section, it stops the build with an ERROR. After you change it, build once without `--to-compile mine-no-lib`, which links the libraries as they were built.
+
+### Limiting parallel compiles
+
+A build compiles several files at the same time, each in its own compiler process: at most 4 more than the number of CPUs, and never more than 32. On a machine that is short of memory, or that runs other work, set a lower limit:
+
+```bash
+export ICPP_JOBS=2          # for every build
+icpp build-wasm --jobs 1    # for this build: the option wins over the variable
+```
+
+The option (`-j` for short) and the variable apply to `icpp build-wasm`, `build-native`, `build-library` and `build-library-native`, and to every file a build compiles, those of the libraries included. The value is a whole number of at least 1; anything else stops the build with an error. It does not limit the threads of the linker.
 
 ### Reusing the icpp-candid library
 
