@@ -2460,7 +2460,7 @@ A flag that only the wasm build takes, such as `-msimd128`, goes in `wasm_flags`
 
 ### Limiting parallel compiles
 
-A build compiles several files at the same time, each in its own compiler process: at most 4 more than the number of CPUs, and never more than 32. On a machine that is short of memory, or that runs other work, set a lower limit:
+A build compiles several files at the same time, each in its own compiler process: at most as many as there are CPUs. On a machine that is short of memory, or that runs other work, set a lower limit:
 
 ```bash
 export ICPP_JOBS=2          # for every build
