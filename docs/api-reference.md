@@ -2795,6 +2795,8 @@ int main() {
   //                             -> mockIC internally uses a callback mechanism
   //   "4449444c00017e01"      : the hex string of the encoded argument.
   //   "4449444c00017e01"      : the hex string of the encoded expected result.
+  //                             -> the method must send this reply
+  //                             -> when empty, the reply is not checked
   //   silent_on_trap          : true  - when canister method traps, mockIC will not print the trap message
   //                             false - when canister method traps, mockIC will print the trap message
   //   my_principal            : a pretend principal of the caller
@@ -2847,7 +2849,8 @@ int main() {
                        "greeting = \"Hello C++ Developer!\"", silent_on_trap,
                        my_principal, &reply); // reply: the whole decoded reply
 
-  // An empty expected reply is not checked
+  // With an empty expected reply, the method must still send a reply that fits
+  // the .did file
   mockIC.run_test_text("greet", greet, did_path, "greet", "(\"C++ Developer\")");
 
   mockIC.run_trap_test_text("set_domain by anonymous", set_domain, did_path,
@@ -2855,7 +2858,7 @@ int main() {
                             "controllers only");
 ```
 
-The reply is compared as `didc` prints it, with every run of white space read as one space, also inside a text value. `didc` lays out a long reply over several lines, so check a part of it, like `greeting = "Hello C++ Developer!"`, rather than the whole reply. An expected reply that is empty, or only white space, is not checked.
+The reply is compared as `didc` prints it, with every run of white space read as one space, also inside a text value. `didc` lays out a long reply over several lines, so check a part of it, like `greeting = "Hello C++ Developer!"`, rather than the whole reply. With an expected reply that is empty, or only white space, the text is not compared, but the method must still send a reply that `didc` can decode with the method's types.
 
 A test also fails when `didc` cannot encode the argument, for example for a method that is not in the `.did` file, or for text that is not Candid.
 

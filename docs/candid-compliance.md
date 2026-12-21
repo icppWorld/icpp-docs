@@ -106,4 +106,4 @@ Two things to know when you decode untrusted messages:
 - The decoder is fuzzed with libFuzzer, under AddressSanitizer and UndefinedBehaviorSanitizer. The seeds are every message of the compliance tests. Each input is also checked for the memory it makes the decoder hold, against the size of the message.
 - Every message that decodes is encoded again, which must decode to the same values and encode to the same bytes a second time.
 - The encoder is fuzzed on its own, with values that do not fit their types: it must refuse them, or write bytes that decode at the same types.
-- CI fuzzes on every push: every seed and every saved input, then 60 seconds per fuzz target. Before each release, each target is fuzzed for an hour, and the result is in the [release notes](release-notes.md).
+- CI fuzzes on every push: every seed and every saved input, then 60 seconds per fuzz target. Before a release, each target is fuzzed for an hour, unless neither the Candid library nor the fuzz tests changed since the last release that had this run. The [release notes](release-notes.md) say which releases had it.
