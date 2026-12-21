@@ -1852,7 +1852,7 @@ IC_Async my_method_async() {
 void my_method() { my_method_async(); }
 ```
 
-The exported method must drop the `IC_Async` right away, as `my_method()` does, and never keep it in a variable or a container. In a native build, the Mock IC raises a trap that happens before the first `co_await` when that `IC_Async` is destroyed: kept, the trap comes late, in the call of another method, or not at all, and when a response for another call finds that trap, the run aborts with "Mock IC: a trap of an IC_Async that was not dropped at once: ...". On the IC, the trap rolls back the message as usual.
+The exported method must drop the `IC_Async` right away, as `my_method()` does, and never keep it in a variable or a container. In a native build, a trap before the first `co_await` is raised only when the `IC_Async` is destroyed. If the method keeps it, that trap comes late, in the call of another method, or never, so a native test can pass while the canister traps on the IC. When a response for another call finds such a trap, the run aborts with "Mock IC: a trap of an IC_Async that was not dropped at once: ...".
 
 !!! warning "An `unbounded_wait` call can block upgrades"
     While an `unbounded_wait` call is in flight, the canister can't be stopped, so it can't be upgraded. If the callee never responds, the canister stays stuck: the only way out under your control is `uninstall_code`, which wipes all its data, including its files. Use `bounded_wait` for any callee you don't control: it always ends within its timeout. Keep `unbounded_wait` for callees you trust, such as the management canister or your own canisters.
