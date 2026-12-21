@@ -34,8 +34,7 @@ siblings, at compatible commits — and a moved or renamed marker breaks
   `####` section with an include snippet (the `## IC_API` section, around
   line 914).
 - `docs/release-notes.md` — one line per capability, per release.
-- Release version labels: `mkdocs.yml` nav (`- icpp-pro X.Y.Z: index.md`) and
-  `docs/index.md`.
+- Release version label: only the `mkdocs.yml` nav (`- icpp-pro X.Y.Z: index.md`).
 - Breaking changes (rare; see the feature guide's compatibility rule) get a
   `docs/migrating-to-X.Y.Z.md`.
 
