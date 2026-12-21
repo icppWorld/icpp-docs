@@ -58,8 +58,8 @@ every pull request and push to `main`; it is not a required check. It checks out
 icpp-pro, icpp-candid and icpp-demos at the branch of the same name as the
 pull request's when they have one, else main, so a change that spans repos is
 tested as a whole. icpp-pro's `siblings-verify` runs the same build on its own
-pushes. The build is light enough to run on the laptop; nothing else here is
-heavy. The deploy to the IC is manual, from the laptop (`make icp-deploy`).
+pushes. Run it locally before each push too. The deploy to the IC is manual
+(`make icp-deploy`).
 
 ## Contributing
 
