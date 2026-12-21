@@ -142,67 +142,10 @@ check the deployed site with `make site-verify`.
 
 # Google Analytics
 
-Access the GA4 property at https://analytics.google.com/ 
+The site's tag is set in `mkdocs.yml` (`theme.analytics.gtag`). Access the GA4 property
+(account `icpp`, property `icpp-docs`) at https://analytics.google.com/
 
-# Appendix A: Google Analytics Setup
-
-MkDocs supports Google Analytics v4 via the `gtag` option, as described:
-
-- [Google Analytics 4](https://developers.google.com/analytics/devguides/collection/ga4)
-  - [[GA4] Set up Analytics for a website](https://support.google.com/analytics/answer/9304153)
-    - Create an Analytics account at https://analytics.google.com/
-      - Account name = icpp
-      - Google Analytics 4 property = icpp-docs
-    - Setup datastream
-      - web: https://docs.icpp.world
-      - stream name: icpp-docs
-      - To ensure you get accurate measurement, make sure your tag is installed on every page of your site.
-    - [Understand GA4](https://blog.hubspot.com/marketing/google-analytics)
-
-- [mkdocs](https://www.mkdocs.org/user-guide/choosing-your-theme/)
-
-  Added this to the mkdocs.yml
-
-  ```yaml
-  theme:
-    analytics:
-      gtag: G-SL4BLLVS4E
-  ```
-
-  Build the site & verified what was added to each HTML file:
-
-  ```html
-  <head>
-      <script async src="https://www.googletagmanager.com/gtag/js?id=G-SL4BLLVS4E"></script>
-      <script>
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-  
-          gtag('config', 'G-SL4BLLVS4E');
-      </script>
-  </head>
-  ```
-
-  This corresponds correctly to the [Tag Installation instructions](https://analytics.google.com/analytics/web/#/a265555496p371004136/admin/streams/table/5113668566).
-
-  
-
-- Deploy & verify
-
-  I deployed it, and then verified that the data stream arrived in the [Web stream details page](https://analytics.google.com/analytics/web/provision/#/a265555496p371004136/admin/streams/table/5113668566).
-
-  
-
-- After it started streaming, everything becomes available at [Analytics Home](https://analytics.google.com/analytics/web/#/p371004136/reports/intelligenthome?params=_u..nav%3Dmaui)
-
-## BigQuery for GA
-
-...To Do...
-
-See [[GA4] BigQuery Export integration](https://support.google.com/analytics/topic/9359001?) & Default available parameters are described [here](
-
-# Appendix B: Custom Domain `icpp-pro.onicai.com`
+# Appendix: Custom Domain `icpp-pro.onicai.com`
 
 Set up in Nov 2026, when `icpp.world` was not renewed.
 
