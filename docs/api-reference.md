@@ -1423,8 +1423,8 @@ icpp-pro auto-exports a default `canister_global_timer` dispatcher (defined with
 - **Each callback has its own instruction limit** of 40B. Other messages can run between two callbacks that are due at the same time.
 - **A recurring timer skips a period** while the call for its previous one is still open. That call ends when the callback returns, and for a callback that starts a coroutine that is at its first `co_await` that waits: guard a coroutine that can take longer than the period with a "busy" flag, see [Inter-canister calls](#inter-canister-calls).
 - **It costs cycles.** On a 13-node subnet, a firing costs about 15M cycles plus the instructions of the callback, instead of about 5M without the call (computed from the IC's fees). For a timer that fires every second that is about 1.3T per day, for an hourly one about 0.0004T. Each open call also reserves about 42B cycles, of which most comes back.
-- **When the call can't be made,** because the canister has too few cycles or its queue is full, the timer is kept and tried again: when the call of another timer is done, or else after 10 seconds. When the canister stops before the callback ran, a one-shot fires after the restart.
-- **An upgrade of a running canister is refused while a timer's call is open,** as for [every call in flight](#inter-canister-calls). Stop the canister first, or try again. If you write your own `canister_pre_upgrade`, construct an `IC_API ic_api(CanisterPreUpgrade{std::string(__func__)}, false);` in it: that runs the check.
+- **When the call can't be made,** because the canister has too few cycles or its queue is full, the timer is kept and tried again: when the call of another timer is done, or else after 10 seconds. When the canister stops before the callback ran, a one-shot fires after the restart, at the earliest 10 seconds after it was refused.
+- **An upgrade of a running canister is refused while a timer's call is open,** as for [every call in flight](#inter-canister-calls). Stop the canister first, or try again. If you write your own `canister_pre_upgrade`, construct an `IC_API ic_api(CanisterPreUpgrade{std::string(__func__)}, false);` in it: that runs the check. `IC_API::calls_in_flight()` does not count these calls.
 - **Inside a callback,** `CanisterGlobalTimer` is still the entry point to construct an `IC_API` with. `get_caller()` returns the canister itself.
 - **The wasm exports the method `__icpp_timer`,** which these calls run. It is not in your `.did`, and rejects every caller but the canister itself.
 
@@ -1440,7 +1440,7 @@ IC_API::set_timer_recurring(1'000'000'000, []() { ++g_ticks; },
 
     Up to and including icpp-pro 7.5.0, this is how every timer works.
 
-In a native build, the Mock IC does not fire timers: a test runs `mockIC.run_test("...", canister_global_timer, "4449444c0000", "")`, which also runs the callbacks. A callback that traps does not fail that test, as it does not stop the canister on the IC; check what the callback should have done. An inline one does fail it.
+In a native build, the Mock IC does not fire timers: a test runs `mockIC.run_test("...", canister_global_timer, "4449444c0000", "")`, which also runs the callbacks. A callback that traps fails that test, so a test does not miss it, although on the IC the other timers go on; test an expected trap with `mockIC.run_trap_test`.
 
 Timer state lives in canister memory only — it does **not** persist across upgrades. Re-register your timers in `canister_post_upgrade` if you need them to survive a redeploy. A due callback that has not run yet is skipped when another callback, or any other message, cancels its timer or calls `cancel_all_timers`.
 
