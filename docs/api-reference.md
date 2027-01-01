@@ -1903,6 +1903,7 @@ How it works:
     - `CanisterStopping`: only from `yield_fresh_budget`, see below.
 
     `to_string()` describes the error. `is_clean_reject()` is true when the callee did not run the call (`SysFatal`, `SysTransient` or `DestinationInvalid`), so a retry can't run it twice. `is_immediately_retryable()` is true for `SysTransient` and `SysUnknown`, where a retry may succeed right away; after `SysUnknown` the callee may already have run the call.
+
 - **Bounded or unbounded wait.** A `bounded_wait` call is a best-effort call: the IC rejects it with `SysUnknown` when no response arrived within the timeout (default and maximum 300 s). Shorten it with `.change_timeout(seconds)`; a timeout of 0 is valid, and almost always ends in `SysUnknown`. The callee sees the deadline with `ic_api.get_msg_deadline()`. An `unbounded_wait` call always gets its response, however long it takes. Both have the same size limits: the method name and the argument together up to 2 MiB to a canister on another subnet, and up to 10 MiB on the same subnet; a reply of up to 2 MiB, or 3 MiB from a query that does not run replicated, as in a composite query. When a subnet runs short of memory for best-effort messages, it drops the largest first, so a large `bounded_wait` call is the more likely to end in `SysUnknown`. The [ICRC-1 client](#icrc-1-client) example retries a transfer after `SysUnknown` without the risk of transferring twice.
 - **Cycles.** `with_cycles` sends cycles along; what the callee does not accept comes back as `cycles_refunded`.
 - **No response.** `oneway()` performs the call without `co_await`, and without waiting for or receiving a response. Its `IC_CallResult<void>` only says whether the call was performed. It can also be used in a method that is not a coroutine.
@@ -1911,13 +1912,14 @@ How it works:
     - `CanisterStopping`: the canister is stopping, for example for an upgrade. Reply now with what you have, and do no further heavy work: the limit may not be fresh, because a canister that is already stopping does not call itself and continues in the same message. Without this, every stop or upgrade would wait for the loop to end.
     - any other error: the call was not performed, and no new message started.
 
-    ```C++
-    IC_CallResult<void> r = co_await ic_api.yield_fresh_budget();
-    if (!r) {
-      ic_api.to_wire(...); // the partial result
-      co_return;
-    }
-    ```
+    For example:
+
+        IC_CallResult<void> r = co_await ic_api.yield_fresh_budget();
+        if (!r) {
+          ic_api.to_wire(...); // the partial result
+          co_return;
+        }
+
 - **Upgrades.** The callbacks of calls in flight would run against the new code, with the heap of the old version gone. A canister that makes calls therefore refuses to upgrade while calls are in flight, unless it is stopped: `canister_pre_upgrade` traps, also while the canister is still stopping. `icp canister install --mode upgrade` stops the canister first, which waits until all calls returned, so it upgrades safely. Stop the canister yourself (`icp canister stop`) when you upgrade another way. A canister that defines its own `canister_pre_upgrade` gets the same check from its `IC_API(CanisterPreUpgrade{...})`.
 
 What a call can do:
@@ -2094,6 +2096,7 @@ IC_Async my_method_async() {
     Seeding makes what the generator draws unpredictable, not private: the nodes of the subnet can read the canister's memory. For keys that must stay secret, use the threshold keys in the table above instead: `sign_with_ecdsa`, `sign_with_schnorr` or `vetkd_derive_key`.
 
     In a native build these APIs use the host's randomness, and `seed_wasi_random` changes nothing.
+
 - **The cycles are attached for you,** from the [cycle cost](#cycle-costs) functions: `cost_create_canister`, `cost_sign_with_ecdsa`, `cost_sign_with_schnorr`, `cost_vetkd_derive_key`, `cost_http_request`, and `cost_http_request_v2` (for `flexible_http_request`, and for `http_request` with `pricing_version` 2).
 - **A field the IC added recently may be absent** in the reply of an older replica, or of a mock reply written for an earlier version: it then stays at its default (0, `false`, empty, `IC_Visibility::Kind::Controllers`). For example `IC_CanisterStatus::memory_metrics`, `query_stats`, `version` and most of `settings`.
 - **A kind of change in `canister_info` that icpp-pro does not know** traps: the IC adds kinds over time, and icpp-pro adds them in its next release. `IC_ChangeDetails` already has the replica's `SettingsChange` and `RenameCanister`.
@@ -2495,7 +2498,7 @@ A flag that only the wasm build takes, such as `-msimd128`, goes in `wasm_flags`
 
 ### Limiting parallel compiles
 
-A build compiles several files at the same time, each in its own compiler process: at most as many as there are CPUs. On a machine that is short of memory, or that runs other work, set a lower limit:
+A build compiles several files at the same time, each in its own compiler process: at most as many as there are CPUs that the build may use. CPU affinity, a container's cpuset and its CPU quota (rounded up) count. (In icpp-pro 7.5.0 and 7.6.0 they do not, and all CPUs of the machine count: set a limit there.) On a machine that is short of memory, or that runs other work, set a lower limit:
 
 ```bash
 export ICPP_JOBS=2          # for every build
