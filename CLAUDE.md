@@ -22,17 +22,17 @@ Pages pull real source files from sibling checkouts by relative path:
 ```
 
 The `start=`/`end=` anchors are the `// docs start: <name>` /
-`// docs end: <name>` comments inside icpp-pro's headers. So the build
-requires `icpp-pro` (with nested `icpp-candid`) and `icpp-demos` cloned as
-siblings, at compatible commits — and a moved or renamed marker breaks
-`make mkdocs-build` loudly. That failure is the feature: icpp-pro's
+`// docs end: <name>` comments inside the included files: the headers of
+icpp-pro and icpp-candid, and the sources of icpp-demos. So the build requires
+`icpp-pro` (with nested `icpp-candid`) and `icpp-demos` cloned as siblings, at
+compatible commits — and a moved or renamed marker breaks `make mkdocs-build`
+loudly. That failure is the feature: icpp-pro's
 `make siblings-verify-api` runs the build here as a cheap coupling check.
 
 ## Where things go
 
 - `docs/api-reference.md` — the API reference; a new IC_API capability gets a
-  `####` section with an include snippet (the `## IC_API` section, around
-  line 914).
+  `####` section with an include snippet, in the `## IC_API` section.
 - `docs/release-notes.md` — one line per capability, per release.
 - Release version label: only the `mkdocs.yml` nav (`- icpp-pro X.Y.Z: index.md`).
 - Breaking changes (rare; see the feature guide's compatibility rule) get a
